@@ -304,13 +304,13 @@ val preview = Preview.Builder()
 
     private fun updateTimeUi() {
         val now = Date()
-        val timeFmt = SimpleDateFormat("HH.mm", Locale("in", "ID"))
-        val dateFmt = SimpleDateFormat("dd MMMM", Locale("in", "ID"))
-        val dayFmt = SimpleDateFormat("EEEE", Locale("in", "ID"))
+        val timeFmt = SimpleDateFormat("HH.mm", Locale("id", "ID"))
+        val dateFmt = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
+        val dayFmt = SimpleDateFormat("EEEE", Locale("id", "ID"))
 
         binding.tvTime.text = timeFmt.format(now)
-        binding.tvDate.text = dateFmt.format(now).uppercase(Locale("in", "ID"))
-        binding.tvDay.text = dayFmt.format(now).uppercase(Locale("in", "ID"))
+        binding.tvDate.text = dateFmt.format(now).uppercase(Locale("id", "ID"))
+        binding.tvDay.text = dayFmt.format(now).uppercase(Locale("id", "ID"))
     }
 
     // ---------------------------------------------------------------------
