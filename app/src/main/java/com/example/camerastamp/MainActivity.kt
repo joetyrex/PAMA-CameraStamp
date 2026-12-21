@@ -125,6 +125,37 @@ binding.stampOverlay.post {
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
         override fun run() {
+            private fun updateStampBitmapPreview() {
+    val width = binding.viewFinder.width
+    val height = binding.viewFinder.height
+
+    if (width <= 0 || height <= 0) return
+
+    val now = Date()
+    val locale = Locale("id", "ID")
+
+    val logo = BitmapFactory.decodeResource(resources, R.drawable.logo)
+
+    val data = StampRenderer.StampData(
+        companyName = getString(R.string.company_default),
+        timeText = SimpleDateFormat("HH.mm", locale).format(now),
+        dateText = SimpleDateFormat("dd MMM yyyy", locale)
+            .format(now).uppercase(locale),
+        dayText = SimpleDateFormat("EEEE", locale)
+            .format(now).uppercase(locale),
+        locationText = locationHelper.lastAddressText
+            .ifBlank { "Lokasi tidak tersedia" },
+        logo = logo
+    )
+
+    val bitmap = StampRenderer.renderOverlayBitmap(
+        width,
+        height,
+        data
+    )
+
+    binding.stampBitmapPreview.setImageBitmap(bitmap)
+}
             updateTimeUi()
             clockHandler.postDelayed(this, 1000)
         }
@@ -359,6 +390,7 @@ val preview = Preview.Builder()
         binding.tvTime.text = timeFmt.format(now)
         binding.tvDate.text = dateFmt.format(now).uppercase(Locale("id", "ID"))
         binding.tvDay.text = dayFmt.format(now).uppercase(Locale("id", "ID"))
+        updateStampBitmapPreview()
     }
 
     // ---------------------------------------------------------------------
