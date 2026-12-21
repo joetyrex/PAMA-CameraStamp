@@ -1,4 +1,4 @@
-# JLMcam (CameraStamp)
+# PAMA-CameraStamp (CameraStamp)
 
 Aplikasi kamera Android yang menempelkan **timestamp** (jam, tanggal, hari) dan **locstamp** (nama lokasi hasil GPS) langsung ke foto **dan video** yang diambil, lengkap dengan logo perusahaan — mirip aplikasi "GPS Map Camera".
 
