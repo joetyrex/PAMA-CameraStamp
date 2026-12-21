@@ -86,7 +86,34 @@ val stampRotation = when (rotation) {
     else -> 0f
 }
 
-binding.stampOverlay.rotation = stampRotation
+binding.stampOverlay.post {
+    val stamp = binding.stampOverlay
+
+    stamp.pivotX = stamp.width / 2f
+    stamp.pivotY = stamp.height / 2f
+
+    stamp.rotation = stampRotation
+
+    if (stampRotation == 90f || stampRotation == -90f) {
+        val availableWidth = binding.viewFinder.width.toFloat()
+        val availableHeight = binding.viewFinder.height.toFloat()
+
+        val rotatedWidth = stamp.height.toFloat()
+        val rotatedHeight = stamp.width.toFloat()
+
+        stamp.translationX =
+            if (stampRotation == 90f)
+                -(availableWidth - rotatedWidth) / 2f
+            else
+                (availableWidth - rotatedWidth) / 2f
+
+        stamp.translationY =
+            -(availableHeight - rotatedHeight) / 4f
+    } else {
+        stamp.translationX = 0f
+        stamp.translationY = 0f
+    }
+}
 
         }
     }
