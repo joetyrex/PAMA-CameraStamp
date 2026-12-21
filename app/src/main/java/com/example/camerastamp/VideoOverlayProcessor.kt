@@ -96,14 +96,14 @@ object VideoOverlayProcessor {
             onProgress("Menyiapkan stempel…")
 
             val startTime = Date(recordingStartWallTimeMillis)
-            val timeFmt = SimpleDateFormat("HH.mm", Locale("in", "ID"))
-            val dateFmt = SimpleDateFormat("dd MMMM", Locale("in", "ID"))
-            val dayFmt = SimpleDateFormat("EEEE", Locale("in", "ID"))
+            val timeFmt = SimpleDateFormat("HH.mm", Locale("id", "ID"))
+            val dateFmt = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
+            val dayFmt = SimpleDateFormat("EEEE", Locale("id", "ID"))
             val stampData = StampRenderer.StampData(
                 companyName = companyName,
                 timeText = timeFmt.format(startTime),
-                dateText = dateFmt.format(startTime).uppercase(Locale("in", "ID")),
-                dayText = dayFmt.format(startTime).uppercase(Locale("in", "ID")),
+                dateText = dateFmt.format(startTime).uppercase(Locale("id", "ID")),
+                dayText = dayFmt.format(startTime).uppercase(Locale("id", "ID")),
                 locationText = locationText,
                 logo = logo
             )
