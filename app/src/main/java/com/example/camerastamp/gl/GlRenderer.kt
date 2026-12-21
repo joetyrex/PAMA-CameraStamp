@@ -230,7 +230,7 @@ class GlRenderer {
             90 -> -90f
             270 -> 90f
             180 -> 0f
-            else -> 180f
+            else -> 0f
         }
 
         if (correctedRotation != 0f) {
