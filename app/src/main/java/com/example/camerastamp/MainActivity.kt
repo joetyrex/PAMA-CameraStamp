@@ -13,6 +13,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ScaleGestureDetector
+import android.view.OrientationEventListener
+import android.view.Surface
 import androidx.camera.core.Camera
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +60,26 @@ class MainActivity : AppCompatActivity() {
     private var camera: Camera? = null
     private var lensFacing = CameraSelector.LENS_FACING_BACK
     private var flashEnabled = false
+    private val orientationListener by lazy {
+    object : OrientationEventListener(this) {
+        override fun onOrientationChanged(orientation: Int) {
+            if (orientation == ORIENTATION_UNKNOWN) return
+
+            val rotation = when (orientation) {
+                in 45..134 -> Surface.ROTATION_270
+                in 135..224 -> Surface.ROTATION_180
+                in 225..314 -> Surface.ROTATION_90
+                else -> Surface.ROTATION_0
+            }
+
+            imageCapture?.targetRotation = rotation
+
+            if (activeRecording == null) {
+                videoCapture?.targetRotation = rotation
+            }
+        }
+    }
+}
 
     private var lastPhotoUri: Uri? = null
     private var lastMediaMime: String = "image/jpeg"
@@ -492,14 +514,19 @@ binding.viewFinder.setOnTouchListener { _, event ->
     }
 
     override fun onResume() {
-        super.onResume()
-        clockHandler.post(clockRunnable)
+    super.onResume()
+    clockHandler.post(clockRunnable)
+
+    if (orientationListener.canDetectOrientation()) {
+        orientationListener.enable()
     }
+}
 
     override fun onPause() {
-        super.onPause()
-        clockHandler.removeCallbacks(clockRunnable)
-    }
+    super.onPause()
+    clockHandler.removeCallbacks(clockRunnable)
+    orientationListener.disable()
+}
 
     override fun onDestroy() {
         super.onDestroy()
