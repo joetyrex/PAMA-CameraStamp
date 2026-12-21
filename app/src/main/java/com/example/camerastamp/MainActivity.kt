@@ -12,6 +12,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ScaleGestureDetector
+import androidx.camera.core.Camera
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -53,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     private var recordingStartWallTimeMillis: Long = 0L
 
     private var cameraProvider: ProcessCameraProvider? = null
+    private var camera: Camera? = null
     private var lensFacing = CameraSelector.LENS_FACING_BACK
     private var flashEnabled = false
 
@@ -95,6 +98,31 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val scaleDetector = ScaleGestureDetector(
+    this,
+    object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            val currentCamera = camera ?: return false
+            val zoomState = currentCamera.cameraInfo.zoomState.value ?: return false
+
+            val newZoom = (
+                zoomState.zoomRatio * detector.scaleFactor
+            ).coerceIn(
+                zoomState.minZoomRatio,
+                zoomState.maxZoomRatio
+            )
+
+            currentCamera.cameraControl.setZoomRatio(newZoom)
+            return true
+        }
+    }
+)
+
+binding.viewFinder.setOnTouchListener { _, event ->
+    scaleDetector.onTouchEvent(event)
+    true
+}
 
         cameraExecutor = Executors.newSingleThreadExecutor()
         locationHelper = LocationHelper(this)
@@ -205,7 +233,9 @@ class MainActivity : AppCompatActivity() {
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .setFlashMode(if (flashEnabled) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF)
                         .build()
-                    provider.bindToLifecycle(this, selector, preview, imageCapture)
+                    camera = provider.bindToLifecycle(
+    this, selector, preview, imageCapture
+)
                 }
                 CaptureMode.VIDEO -> {
                     val recorder = Recorder.Builder()
@@ -217,7 +247,9 @@ class MainActivity : AppCompatActivity() {
                         )
                         .build()
                     videoCapture = VideoCapture.withOutput(recorder)
-                    provider.bindToLifecycle(this, selector, preview, videoCapture)
+                    camera = provider.bindToLifecycle(
+    this, selector, preview, videoCapture
+)
                 }
             }
         } catch (e: Exception) {
