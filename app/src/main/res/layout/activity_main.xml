@@ -52,10 +52,21 @@
             android:src="@drawable/logo"
             android:contentDescription="Logo" />
     </LinearLayout>
-
+<ImageView
+    android:id="@+id/stampBitmapPreview"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    android:scaleType="fitXY"
+    android:clickable="false"
+    android:focusable="false"
+    app:layout_constraintTop_toTopOf="@id/viewFinder"
+    app:layout_constraintBottom_toBottomOf="@id/viewFinder"
+    app:layout_constraintStart_toStartOf="@id/viewFinder"
+    app:layout_constraintEnd_toEndOf="@id/viewFinder" />
     <!-- Stamp overlay preview (shows live what will be burned onto photo) -->
     <LinearLayout
         android:id="@+id/stampOverlay"
+        android:visibility="gone"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
