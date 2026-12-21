@@ -74,9 +74,20 @@ class MainActivity : AppCompatActivity() {
 
             imageCapture?.targetRotation = rotation
 
-            if (activeRecording == null) {
-                videoCapture?.targetRotation = rotation
-            }
+if (activeRecording == null) {
+    videoCapture?.targetRotation = rotation
+}
+
+// Rotasi stamp preview mengikuti posisi HP
+val stampRotation = when (rotation) {
+    Surface.ROTATION_90 -> 90f
+    Surface.ROTATION_270 -> -90f
+    Surface.ROTATION_180 -> 180f
+    else -> 0f
+}
+
+binding.stampOverlay.rotation = stampRotation
+
         }
     }
 }
