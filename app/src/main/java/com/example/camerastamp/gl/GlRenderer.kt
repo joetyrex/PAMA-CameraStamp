@@ -138,7 +138,7 @@ class GlRenderer {
 
         Matrix.setIdentityM(rotationMatrix, 0)
         if (rotationDegrees != 0) {
-            Matrix.rotateM(rotationMatrix, 0, rotationDegrees.toFloat(), 0f, 0f, 1f)
+            Matrix.rotateM(rotationMatrix, 0, -rotationDegrees.toFloat(), 0f, 0f, 1f)
         }
 
         GLES20.glUseProgram(oesProgram)
