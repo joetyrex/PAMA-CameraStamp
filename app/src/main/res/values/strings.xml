@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">JLMcam</string>
-    <string name="company_default">PT JARINGAN LINTAS MARITIM</string>
+    <string name="app_name">PAMA CamStamp</string>
+    <string name="company_default">PT PAMAPERSADA NUSANTARA</string>
     <string name="permission_rationale">Aplikasi memerlukan izin kamera dan lokasi untuk mengambil foto dengan timestamp dan locstamp.</string>
     <string name="grant_permission">Berikan Izin</string>
     <string name="getting_location">Mencari lokasi…</string>
