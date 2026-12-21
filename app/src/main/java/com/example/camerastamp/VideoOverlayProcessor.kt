@@ -80,10 +80,7 @@ object VideoOverlayProcessor {
             val width = srcVideoFormat.getInteger(MediaFormat.KEY_WIDTH)
             val height = srcVideoFormat.getInteger(MediaFormat.KEY_HEIGHT)
             val rotation = srcVideoFormat.getInteger("rotation-degrees", 0)
-            android.util.Log.d(
-    "VideoRotation",
-    "Source=${width}x${height}, rotation=$rotation, output=${outW}x${outH}"
-)
+      
             val frameRate = try {
                 srcVideoFormat.getInteger(MediaFormat.KEY_FRAME_RATE)
             } catch (e: Exception) {
@@ -95,7 +92,10 @@ object VideoOverlayProcessor {
             // rotation hint of its own.
             val outW = if (rotation == 90 || rotation == 270) height else width
             val outH = if (rotation == 90 || rotation == 270) width else height
-
+                  android.util.Log.d(
+    "VideoRotation",
+    "Source=${width}x${height}, rotation=$rotation, output=${outW}x${outH}"
+)
             onProgress("Menyiapkan stempel…")
 
             val startTime = Date(recordingStartWallTimeMillis)
