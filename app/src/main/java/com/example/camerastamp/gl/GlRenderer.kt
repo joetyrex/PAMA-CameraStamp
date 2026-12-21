@@ -141,7 +141,7 @@ class GlRenderer {
 val correctedRotation = when (rotationDegrees) {
     90 -> -90f
     270 -> 90f
-    180 -> 0f
+    180 -> 180f
     else -> 0f
 }
 
