@@ -502,8 +502,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateStampBitmapPreview() {
-        val width = binding.viewFinder.width
-        val height = binding.viewFinder.height
+        val width = binding.stampBitmapPreview.width
+val height = binding.stampBitmapPreview.height
 
         if (width <= 0 || height <= 0) return
 
