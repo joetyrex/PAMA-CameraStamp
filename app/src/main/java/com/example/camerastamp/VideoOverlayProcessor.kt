@@ -80,6 +80,10 @@ object VideoOverlayProcessor {
             val width = srcVideoFormat.getInteger(MediaFormat.KEY_WIDTH)
             val height = srcVideoFormat.getInteger(MediaFormat.KEY_HEIGHT)
             val rotation = srcVideoFormat.getInteger("rotation-degrees", 0)
+            android.util.Log.d(
+    "VideoRotation",
+    "Source=${width}x${height}, rotation=$rotation, output=${outW}x${outH}"
+)
             val frameRate = try {
                 srcVideoFormat.getInteger(MediaFormat.KEY_FRAME_RATE)
             } catch (e: Exception) {
@@ -133,8 +137,24 @@ object VideoOverlayProcessor {
 
             // ---- Decoder (decodes into the OutputSurface's OES texture) ----
             decoder = MediaCodec.createDecoderByType(srcMime)
-            decoder.configure(srcVideoFormat, outputSurface.surface, null, 0)
-            decoder.start()
+
+val decoderFormat = MediaFormat().apply {
+    // Salin parameter sumber, tanpa meminta decoder
+    // melakukan rotasi berdasarkan metadata.
+    setString(MediaFormat.KEY_MIME, srcMime)
+    setInteger(MediaFormat.KEY_WIDTH, width)
+    setInteger(MediaFormat.KEY_HEIGHT, height)
+
+    srcVideoFormat.getByteBuffer("csd-0")?.let {
+        setByteBuffer("csd-0", it.duplicate())
+    }
+    srcVideoFormat.getByteBuffer("csd-1")?.let {
+        setByteBuffer("csd-1", it.duplicate())
+    }
+}
+
+decoder.configure(decoderFormat, outputSurface.surface, null, 0)
+decoder.start()
 
             // ---- Muxer ----
             muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
