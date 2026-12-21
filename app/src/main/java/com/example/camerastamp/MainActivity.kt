@@ -241,9 +241,14 @@ binding.viewFinder.setOnTouchListener { _, event ->
     private fun bindCameraUseCases() {
         val provider = cameraProvider ?: return
 
-        val preview = Preview.Builder().build().also {
-            it.setSurfaceProvider(binding.viewFinder.surfaceProvider)
-        }
+        val currentRotation = binding.viewFinder.display?.rotation
+    ?: android.view.Surface.ROTATION_0
+
+val preview = Preview.Builder()
+    .setTargetRotation(currentRotation)
+    .build().also {
+        it.setSurfaceProvider(binding.viewFinder.surfaceProvider)
+    }
 
         val selector = CameraSelector.Builder().requireLensFacing(lensFacing).build()
 
@@ -252,6 +257,7 @@ binding.viewFinder.setOnTouchListener { _, event ->
             when (captureMode) {
                 CaptureMode.PHOTO -> {
                     imageCapture = ImageCapture.Builder()
+                        .setTargetRotation(currentRotation)
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .setFlashMode(if (flashEnabled) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF)
                         .build()
@@ -269,6 +275,7 @@ binding.viewFinder.setOnTouchListener { _, event ->
                         )
                         .build()
                     videoCapture = VideoCapture.withOutput(recorder)
+                    videoCapture.targetRotation = currentRotation
                     camera = provider.bindToLifecycle(
     this, selector, preview, videoCapture
 )
