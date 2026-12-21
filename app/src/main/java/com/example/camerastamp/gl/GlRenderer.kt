@@ -227,10 +227,10 @@ class GlRenderer {
         Matrix.setIdentityM(rotationMatrix, 0)
 
         val correctedRotation = when (rotationDegrees) {
-            90 -> -90f
-            270 -> 90f
+            90 -> 90f
+            270 -> -90f
             180 -> 0f
-            else -> 0f
+            else -> 180f
         }
 
         if (correctedRotation != 0f) {
