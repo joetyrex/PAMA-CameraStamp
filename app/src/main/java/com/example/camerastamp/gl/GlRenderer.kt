@@ -136,10 +136,18 @@ class GlRenderer {
         GLES20.glViewport(0, 0, viewportW, viewportH)
         GLES20.glDisable(GLES20.GL_BLEND)
 
-        Matrix.setIdentityM(rotationMatrix, 0)
-        if (rotationDegrees != 0) {
-            Matrix.rotateM(rotationMatrix, 0, -rotationDegrees.toFloat(), 0f, 0f, 1f)
-        }
+       Matrix.setIdentityM(rotationMatrix, 0)
+
+val correctedRotation = when (rotationDegrees) {
+    90 -> -90f
+    270 -> 90f
+    180 -> 0f
+    else -> 0f
+}
+
+if (correctedRotation != 0f) {
+    Matrix.rotateM(rotationMatrix, 0, correctedRotation, 0f, 0f, 1f)
+}
 
         GLES20.glUseProgram(oesProgram)
 
