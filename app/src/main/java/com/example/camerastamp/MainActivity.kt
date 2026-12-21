@@ -118,6 +118,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.navigationBarColor = android.graphics.Color.BLACK
+
+@Suppress("DEPRECATION")
+window.decorView.systemUiVisibility =
+    window.decorView.systemUiVisibility and
+    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+
+if (android.os.Build.VERSION.SDK_INT >= 29) {
+    window.isNavigationBarContrastEnforced = false
+}
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
