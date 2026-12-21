@@ -275,7 +275,7 @@ val preview = Preview.Builder()
                         )
                         .build()
                     videoCapture = VideoCapture.withOutput(recorder)
-                    videoCapture.targetRotation = currentRotation
+                    videoCapture?.targetRotation = currentRotation
                     camera = provider.bindToLifecycle(
     this, selector, preview, videoCapture
 )
