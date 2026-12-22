@@ -66,7 +66,12 @@ class LocationHelper(private val context: Context) {
         Thread {
             val text = try {
                 if (!Geocoder.isPresent()) {
-                    "${location.latitude}, ${location.longitude}"
+                    String.format(
+    Locale.US,
+    "Lokasi tidak tersedia\nLat: %.6f",
+    location.latitude
+)
+
                 } else {
                     val geocoder = Geocoder(context, Locale("in", "ID"))
                     val addresses: List<Address> = if (Build.VERSION.SDK_INT >= 33) {
@@ -84,11 +89,32 @@ class LocationHelper(private val context: Context) {
                         @Suppress("DEPRECATION")
                         geocoder.getFromLocation(location.latitude, location.longitude, 1) ?: emptyList()
                     }
-                    if (addresses.isNotEmpty()) formatAddress(addresses[0])
-                    else "${location.latitude}, ${location.longitude}"
+                    if (addresses.isNotEmpty()) {
+    val address = formatAddress(addresses[0])
+    val coordinates = String.format(
+    Locale.US,
+    "Lat: %.6f | Lon: %.6f",
+    location.latitude,
+    location.longitude
+)
+"$address\n$coordinates"
+} else {
+    String.format(
+    Locale.US,
+    "Lokasi tidak tersedia\nLat: %.6f | Lon: %.6f",
+    location.latitude,
+    location.longitude
+)
+}
+
                 }
             } catch (e: Exception) {
-                "${location.latitude}, ${location.longitude}"
+                String.format(
+    Locale.US,
+    "Lokasi tidak tersedia\nLat: %.6f",
+    location.latitude
+)
+
             }
             lastAddressText = text
             callback?.invoke(text, location)
@@ -96,25 +122,23 @@ class LocationHelper(private val context: Context) {
     }
 
     private fun formatAddress(addr: Address): String {
-        // Prefer Android/Google's own fully-formatted address line — it already knows
-        // the right field order per country. Building it ourselves from subLocality/
-        // locality/subAdminArea/adminArea was fragile: those fields don't carry the
-        // same meaning in every region, which is what caused duplicated "Kec./Kab."
-        // and repeated province names.
-        val addressLine = addr.getAddressLine(0)
-        if (!addressLine.isNullOrBlank()) {
-            return cleanAddressLine(addressLine)
-        }
+    val kecamatan = addr.subLocality
+        ?.takeIf { it.isNotBlank() }
+        ?: "-"
 
-        // Fallback if no formatted line is available: use whatever discrete fields
-        // exist, de-duplicated so the same value never appears twice.
-        return listOfNotNull(addr.subLocality, addr.locality, addr.subAdminArea, addr.adminArea, addr.postalCode)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .joinToString(", ")
-    }
+    val kabupaten = addr.subAdminArea
+        ?.takeIf { it.isNotBlank() }
+        ?: addr.locality
+        ?.takeIf { it.isNotBlank() }
+        ?: "-"
 
+    val provinsi = addr.adminArea
+        ?.takeIf { it.isNotBlank() }
+        ?: "-"
+
+    return "Kec. $kecamatan, $kabupaten, $provinsi"
+}
+    
     private fun cleanAddressLine(line: String): String {
         val withoutCountry = line.removeSuffix(", Indonesia").trim()
         val segments = withoutCountry.split(",").map { it.trim() }.filter { it.isNotBlank() }
