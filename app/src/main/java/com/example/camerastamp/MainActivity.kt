@@ -566,125 +566,110 @@ class MainActivity : AppCompatActivity() {
      * koordinat landscape lalu diputar ke layar portrait.
      */
     private fun updateStampBitmapPreview() {
-        val viewW = binding.stampBitmapPreview.width
-        val viewH = binding.stampBitmapPreview.height
+    val viewW = binding.stampBitmapPreview.width
+    val viewH = binding.stampBitmapPreview.height
 
-        if (viewW <= 0 || viewH <= 0) return
+    if (viewW <= 0 || viewH <= 0) return
 
-        val now = Date()
-
-        val logo = try {
-            BitmapFactory.decodeResource(
-                resources,
-                R.drawable.logo
-            )
-        } catch (e: Exception) {
-            null
-        }
-
-        val data = StampRenderer.StampData(
-            companyName = getString(R.string.company_default),
-            timeText = SimpleDateFormat("HH.mm", locale)
-                .format(now),
-            dateText = SimpleDateFormat("dd MMM yyyy", locale)
-                .format(now).uppercase(locale),
-            dayText = SimpleDateFormat("EEEE", locale)
-                .format(now).uppercase(locale),
-            locationText = locationHelper.lastAddressText
-                .ifBlank { "Lokasi tidak tersedia" },
-            logo = logo
-        )
-
-       val landscape =
-    previewOverlayRotation == Surface.ROTATION_90 ||
-    previewOverlayRotation == Surface.ROTATION_270
-
-        // Rasio area gambar pada layar portrait.
-        val imageAspect = when (captureMode) {
-            CaptureMode.PHOTO -> 3f / 4f
-            CaptureMode.VIDEO -> 9f / 16f
-        }
-
-        val imageW: Float
-        val imageH: Float
-
-        val viewAspect = viewW.toFloat() / viewH.toFloat()
-
-        if (viewAspect > imageAspect) {
-            imageH = viewH.toFloat()
-            imageW = imageH * imageAspect
-        } else {
-            imageW = viewW.toFloat()
-            imageH = imageW / imageAspect
-        }
-
-        val imageLeft = (viewW - imageW) / 2f
-        val imageTop = (viewH - imageH) / 2f
-
-        // Ukuran canvas mengikuti orientasi foto/video.
-        val canvasW =
-            if (landscape) imageH.toInt() else imageW.toInt()
-
-        val canvasH =
-            if (landscape) imageW.toInt() else imageH.toInt()
-
-        if (canvasW <= 0 || canvasH <= 0) return
-
-        val overlay = StampRenderer.renderOverlayBitmap(
-            canvasW,
-            canvasH,
-            data
-        )
-
-        val result = Bitmap.createBitmap(
-            viewW,
-            viewH,
-            Bitmap.Config.ARGB_8888
-        )
-
-        val canvas = Canvas(result)
-
-        val angle = when (previewOverlayRotation) {
-            Surface.ROTATION_90 -> -90f
-            Surface.ROTATION_270 -> 90f
-            Surface.ROTATION_180 -> 180f
-            else -> 0f
-        }
-
-        canvas.save()
-
-        // Pusat koordinat adalah pusat gambar FIT_CENTER,
-        // bukan pusat seluruh layar.
-        canvas.translate(
-            imageLeft + imageW / 2f,
-            imageTop + imageH / 2f
-        )
-
-        canvas.rotate(angle)
-
-        val destination = RectF(
-            -canvasW / 2f,
-            -canvasH / 2f,
-            canvasW / 2f,
-            canvasH / 2f
-        )
-
-        canvas.drawBitmap(
-            overlay,
-            null,
-            destination,
-            Paint(
-                Paint.ANTI_ALIAS_FLAG or
-                    Paint.FILTER_BITMAP_FLAG
-            )
-        )
-
-        canvas.restore()
-
-        binding.stampBitmapPreview.setImageBitmap(result)
-
-        overlay.recycle()
+    val imageAspect = when (captureMode) {
+        CaptureMode.PHOTO -> 3f / 4f
+        CaptureMode.VIDEO -> 9f / 16f
     }
+
+    val imageW: Float
+    val imageH: Float
+
+    if (viewW.toFloat() / viewH.toFloat() > imageAspect) {
+        imageH = viewH.toFloat()
+        imageW = imageH * imageAspect
+    } else {
+        imageW = viewW.toFloat()
+        imageH = imageW / imageAspect
+    }
+
+    val imageLeft = (viewW - imageW) / 2f
+    val imageTop = (viewH - imageH) / 2f
+
+    val landscape =
+        currentDeviceRotation == Surface.ROTATION_90 ||
+        currentDeviceRotation == Surface.ROTATION_270
+
+    val canvasW = if (landscape) imageH.toInt() else imageW.toInt()
+    val canvasH = if (landscape) imageW.toInt() else imageH.toInt()
+
+    if (canvasW <= 0 || canvasH <= 0) return
+
+    val now = Date()
+
+    val logo = try {
+        BitmapFactory.decodeResource(resources, R.drawable.logo)
+    } catch (e: Exception) {
+        null
+    }
+
+    val data = StampRenderer.StampData(
+        companyName = getString(R.string.company_default),
+        timeText = SimpleDateFormat("HH.mm", locale).format(now),
+        dateText = SimpleDateFormat("dd MMM yyyy", locale)
+            .format(now).uppercase(locale),
+        dayText = SimpleDateFormat("EEEE", locale)
+            .format(now).uppercase(locale),
+        locationText = locationHelper.lastAddressText
+            .ifBlank { "Lokasi tidak tersedia" },
+        logo = logo
+    )
+
+    val overlay = StampRenderer.renderOverlayBitmap(
+        canvasW,
+        canvasH,
+        data
+    )
+
+    val result = Bitmap.createBitmap(
+        viewW,
+        viewH,
+        Bitmap.Config.ARGB_8888
+    )
+
+    val canvas = Canvas(result)
+
+    // Rotasi khusus preview, tidak mengubah video/foto.
+    val angle = when (currentDeviceRotation) {
+        Surface.ROTATION_90 -> 90f
+        Surface.ROTATION_270 -> -90f
+        Surface.ROTATION_180 -> 180f
+        else -> 0f
+    }
+
+    canvas.save()
+
+    canvas.translate(
+        imageLeft + imageW / 2f,
+        imageTop + imageH / 2f
+    )
+
+    canvas.rotate(angle)
+
+    val destination = RectF(
+        -canvasW / 2f,
+        -canvasH / 2f,
+        canvasW / 2f,
+        canvasH / 2f
+    )
+
+    canvas.drawBitmap(
+        overlay,
+        null,
+        destination,
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    )
+
+    canvas.restore()
+
+    binding.stampBitmapPreview.setImageBitmap(result)
+
+    overlay.recycle()
+}
 
     private fun takePhoto() {
         val capture = imageCapture ?: return
