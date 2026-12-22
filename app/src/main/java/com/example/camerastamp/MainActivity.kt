@@ -111,6 +111,17 @@ class MainActivity : AppCompatActivity() {
 
                 currentDeviceRotation = rotation
 
+                val uiRotation = when (rotation) {
+    Surface.ROTATION_90 -> 90f
+    Surface.ROTATION_270 -> -90f
+    Surface.ROTATION_180 -> 180f
+    else -> 0f
+}
+
+binding.btnFlash.rotation = uiRotation
+binding.btnSwitchCamera.rotation = uiRotation
+binding.ivLastPhoto.rotation = uiRotation
+
                 imageCapture?.targetRotation = rotation
 
                 if (activeRecording == null) {
@@ -383,7 +394,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindCameraUseCases() {
         val provider = cameraProvider ?: return
-
+        
+// Menjaga rasio preview agar tidak ketarik vertikal
+    binding.viewFinder.scaleType =
+        androidx.camera.view.PreviewView.ScaleType.FIT_CENTER
+        
         val preview = Preview.Builder()
             .setTargetRotation(currentDeviceRotation)
             .build().also {
