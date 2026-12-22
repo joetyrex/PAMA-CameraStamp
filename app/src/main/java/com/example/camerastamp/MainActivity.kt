@@ -1,13 +1,13 @@
 package com.example.camerastamp
 
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
@@ -67,7 +67,6 @@ class MainActivity : AppCompatActivity() {
     private var lastMediaMime = "image/jpeg"
 
     private var currentDeviceRotation = Surface.ROTATION_0
-
     private val locale = Locale("id", "ID")
 
     private val clockHandler = Handler(Looper.getMainLooper())
@@ -110,19 +109,18 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (currentDeviceRotation == rotation) return
-
                 currentDeviceRotation = rotation
 
                 val uiRotation = when (rotation) {
-    Surface.ROTATION_90 -> 90f
-    Surface.ROTATION_270 -> -90f
-    Surface.ROTATION_180 -> 180f
-    else -> 0f
-}
+                    Surface.ROTATION_90 -> 90f
+                    Surface.ROTATION_270 -> -90f
+                    Surface.ROTATION_180 -> 180f
+                    else -> 0f
+                }
 
-binding.btnFlash.rotation = uiRotation
-binding.btnSwitchCamera.rotation = uiRotation
-binding.ivLastPhoto.rotation = uiRotation
+                binding.btnFlash.rotation = uiRotation
+                binding.btnSwitchCamera.rotation = uiRotation
+                binding.ivLastPhoto.rotation = uiRotation
 
                 imageCapture?.targetRotation = rotation
 
@@ -161,6 +159,7 @@ binding.ivLastPhoto.rotation = uiRotation
                 locationHelper.start { text, _ ->
                     runOnUiThread {
                         binding.tvLocation.text = text
+                        updateStampBitmapPreview()
                     }
                 }
             }
@@ -174,7 +173,7 @@ binding.ivLastPhoto.rotation = uiRotation
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
             window.decorView.systemUiVisibility and
-            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
 
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
@@ -194,7 +193,7 @@ binding.ivLastPhoto.rotation = uiRotation
         loadInitialThumbnail()
         requestNeededPermissions()
 
-        binding.viewFinder.post {
+        binding.stampBitmapPreview.post {
             updateStampBitmapPreview()
         }
     }
@@ -235,7 +234,6 @@ binding.ivLastPhoto.rotation = uiRotation
         binding.btnCapture.setOnClickListener {
             when (captureMode) {
                 CaptureMode.PHOTO -> takePhoto()
-
                 CaptureMode.VIDEO -> {
                     if (activeRecording == null) {
                         startRecording()
@@ -275,21 +273,18 @@ binding.ivLastPhoto.rotation = uiRotation
 
         val yellow =
             ContextCompat.getColor(this, R.color.brand_yellow)
-
         val white =
             ContextCompat.getColor(this, R.color.stamp_white)
 
         binding.tvModePhoto.setTextColor(
             if (mode == CaptureMode.PHOTO) yellow else white
         )
-
         binding.tvModePhoto.alpha =
             if (mode == CaptureMode.PHOTO) 1f else 0.6f
 
         binding.tvModeVideo.setTextColor(
             if (mode == CaptureMode.VIDEO) yellow else white
         )
-
         binding.tvModeVideo.alpha =
             if (mode == CaptureMode.VIDEO) 1f else 0.6f
 
@@ -328,15 +323,8 @@ binding.ivLastPhoto.rotation = uiRotation
             this,
             PreviewActivity::class.java
         ).apply {
-            putExtra(
-                PreviewActivity.EXTRA_URI,
-                uri.toString()
-            )
-
-            putExtra(
-                PreviewActivity.EXTRA_MIME,
-                lastMediaMime
-            )
+            putExtra(PreviewActivity.EXTRA_URI, uri.toString())
+            putExtra(PreviewActivity.EXTRA_MIME, lastMediaMime)
         }
 
         startActivity(intent)
@@ -375,6 +363,7 @@ binding.ivLastPhoto.rotation = uiRotation
             locationHelper.start { text, _ ->
                 runOnUiThread {
                     binding.tvLocation.text = text
+                    updateStampBitmapPreview()
                 }
             }
         } else {
@@ -396,11 +385,10 @@ binding.ivLastPhoto.rotation = uiRotation
 
     private fun bindCameraUseCases() {
         val provider = cameraProvider ?: return
-        
-// Menjaga rasio preview agar tidak ketarik vertikal
-    binding.viewFinder.scaleType =
-        androidx.camera.view.PreviewView.ScaleType.FIT_CENTER
-        
+
+        binding.viewFinder.scaleType =
+            androidx.camera.view.PreviewView.ScaleType.FIT_CENTER
+
         val preview = Preview.Builder()
             .setTargetRotation(currentDeviceRotation)
             .build().also {
@@ -452,8 +440,7 @@ binding.ivLastPhoto.rotation = uiRotation
                         .build()
 
                     videoCapture = VideoCapture.withOutput(recorder)
-                    videoCapture?.targetRotation =
-                        currentDeviceRotation
+                    videoCapture?.targetRotation = currentDeviceRotation
 
                     camera = provider.bindToLifecycle(
                         this,
@@ -519,109 +506,85 @@ binding.ivLastPhoto.rotation = uiRotation
     }
 
     private fun updateStampBitmapPreview() {
-    val viewW = binding.stampBitmapPreview.width
-    val viewH = binding.stampBitmapPreview.height
+        val viewW = binding.stampBitmapPreview.width
+        val viewH = binding.stampBitmapPreview.height
 
-    if (viewW <= 0 || viewH <= 0) return
+        if (viewW <= 0 || viewH <= 0) return
 
-    val now = Date()
-    val locale = Locale("id", "ID")
+        val now = Date()
 
-    val logo = try {
-        BitmapFactory.decodeResource(resources, R.drawable.logo)
-    } catch (e: Exception) {
-        null
-    }
-
-    val data = StampRenderer.StampData(
-        companyName = getString(R.string.company_default),
-        timeText = SimpleDateFormat("HH.mm", locale).format(now),
-        dateText = SimpleDateFormat("dd MMM yyyy", locale)
-            .format(now).uppercase(locale),
-        dayText = SimpleDateFormat("EEEE", locale)
-            .format(now).uppercase(locale),
-        locationText = locationHelper.lastAddressText
-            .ifBlank { "Lokasi tidak tersedia" },
-        logo = logo
-    )
-
-    val landscape =
-        currentDeviceRotation == Surface.ROTATION_90 ||
-        currentDeviceRotation == Surface.ROTATION_270
-
-    val canvasW = if (landscape) viewH else viewW
-    val canvasH = if (landscape) viewW else viewH
-
-    val overlay = StampRenderer.renderOverlayBitmap(
-        canvasW,
-        canvasH,
-        data
-    )
-
-    val result = Bitmap.createBitmap(
-        viewW,
-        viewH,
-        Bitmap.Config.ARGB_8888
-    )
-
-    val canvas = Canvas(result)
-
-    val angle = when (currentDeviceRotation) {
-        Surface.ROTATION_90 -> -90f
-        Surface.ROTATION_270 -> 90f
-        Surface.ROTATION_180 -> 180f
-        else -> 0f
-    }
-
-    canvas.save()
-    canvas.rotate(angle, viewW / 2f, viewH / 2f)
-
-    val left = (viewW - canvasW) / 2f
-    val top = (viewH - canvasH) / 2f
-
-    canvas.drawBitmap(
-        overlay,
-        left,
-        top,
-        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    )
-
-    canvas.restore()
-
-    binding.stampBitmapPreview.setImageBitmap(result)
-
-    overlay.recycle()
-}
-
+        val logo = try {
+            BitmapFactory.decodeResource(
+                resources,
+                R.drawable.logo
+            )
+        } catch (e: Exception) {
+            null
+        }
 
         val data = StampRenderer.StampData(
             companyName = getString(R.string.company_default),
-            timeText = SimpleDateFormat(
-                "HH.mm",
-                locale
-            ).format(now),
-            dateText = SimpleDateFormat(
-                "dd MMM yyyy",
-                locale
-            ).format(now).uppercase(locale),
-            dayText = SimpleDateFormat(
-                "EEEE",
-                locale
-            ).format(now).uppercase(locale),
-            locationText =
-                locationHelper.lastAddressText.ifBlank {
-                    "Lokasi tidak tersedia"
-                },
+            timeText = SimpleDateFormat("HH.mm", locale)
+                .format(now),
+            dateText = SimpleDateFormat("dd MMM yyyy", locale)
+                .format(now).uppercase(locale),
+            dayText = SimpleDateFormat("EEEE", locale)
+                .format(now).uppercase(locale),
+            locationText = locationHelper.lastAddressText
+                .ifBlank { "Lokasi tidak tersedia" },
             logo = logo
         )
 
-        val bitmap = StampRenderer.renderOverlayBitmap(
-            width,
-            height,
+        val landscape =
+            currentDeviceRotation == Surface.ROTATION_90 ||
+                currentDeviceRotation == Surface.ROTATION_270
+
+        val canvasW = if (landscape) viewH else viewW
+        val canvasH = if (landscape) viewW else viewH
+
+        val overlay = StampRenderer.renderOverlayBitmap(
+            canvasW,
+            canvasH,
             data
         )
 
-        binding.stampBitmapPreview.setImageBitmap(bitmap)
+        val result = Bitmap.createBitmap(
+            viewW,
+            viewH,
+            Bitmap.Config.ARGB_8888
+        )
+
+        val canvas = Canvas(result)
+
+        val angle = when (currentDeviceRotation) {
+            Surface.ROTATION_90 -> -90f
+            Surface.ROTATION_270 -> 90f
+            Surface.ROTATION_180 -> 180f
+            else -> 0f
+        }
+
+        canvas.save()
+        canvas.rotate(
+            angle,
+            viewW / 2f,
+            viewH / 2f
+        )
+
+        val left = (viewW - canvasW) / 2f
+        val top = (viewH - canvasH) / 2f
+
+        canvas.drawBitmap(
+            overlay,
+            left,
+            top,
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        )
+
+        canvas.restore()
+
+        binding.stampBitmapPreview.setImageBitmap(result)
+
+        overlay.recycle()
     }
 
     private fun takePhoto() {
@@ -660,22 +623,14 @@ binding.ivLastPhoto.rotation = uiRotation
                         companyName = getString(
                             R.string.company_default
                         ),
-                        timeText = SimpleDateFormat(
-                            "HH.mm",
-                            locale
-                        ).format(now),
-                        dateText = SimpleDateFormat(
-                            "dd MMM yyyy",
-                            locale
-                        ).format(now).uppercase(locale),
-                        dayText = SimpleDateFormat(
-                            "EEEE",
-                            locale
-                        ).format(now).uppercase(locale),
-                        locationText =
-                            locationHelper.lastAddressText.ifBlank {
-                                "Lokasi tidak tersedia"
-                            },
+                        timeText = SimpleDateFormat("HH.mm", locale)
+                            .format(now),
+                        dateText = SimpleDateFormat("dd MMM yyyy", locale)
+                            .format(now).uppercase(locale),
+                        dayText = SimpleDateFormat("EEEE", locale)
+                            .format(now).uppercase(locale),
+                        locationText = locationHelper.lastAddressText
+                            .ifBlank { "Lokasi tidak tersedia" },
                         logo = logoBitmap
                     )
 
@@ -740,13 +695,10 @@ binding.ivLastPhoto.rotation = uiRotation
         )
     }
 
-    private fun imageProxyToBitmap(
-        image: ImageProxy
-    ): Bitmap? {
+    private fun imageProxyToBitmap(image: ImageProxy): Bitmap? {
         return try {
             val buffer = image.planes[0].buffer
             val bytes = ByteArray(buffer.remaining())
-
             buffer.get(bytes)
 
             val bitmap = BitmapFactory.decodeByteArray(
@@ -800,10 +752,7 @@ binding.ivLastPhoto.rotation = uiRotation
             ) == PackageManager.PERMISSION_GRANTED
 
         var pending =
-            capture.output.prepareRecording(
-                this,
-                outputOptions
-            )
+            capture.output.prepareRecording(this, outputOptions)
 
         if (hasAudioPermission) {
             pending = pending.withAudioEnabled()
@@ -883,9 +832,7 @@ binding.ivLastPhoto.rotation = uiRotation
                 context = this,
                 rawVideoFile = rawFile,
                 recordingStartWallTimeMillis = startWallTime,
-                companyName = getString(
-                    R.string.company_default
-                ),
+                companyName = getString(R.string.company_default),
                 locationText = locationSnapshot,
                 logo = logoBitmap,
                 onProgress = { status ->
