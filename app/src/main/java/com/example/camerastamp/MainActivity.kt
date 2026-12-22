@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RectF
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
@@ -20,6 +21,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -35,6 +37,7 @@ import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
+import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import com.example.camerastamp.databinding.ActivityMainBinding
 import java.io.File
@@ -67,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     private var lastMediaMime = "image/jpeg"
 
     private var currentDeviceRotation = Surface.ROTATION_0
+    private var previewOverlayRotation = Surface.ROTATION_0
+
     private val locale = Locale("id", "ID")
 
     private val clockHandler = Handler(Looper.getMainLooper())
@@ -98,6 +103,7 @@ class MainActivity : AppCompatActivity() {
 
     private val orientationListener by lazy {
         object : OrientationEventListener(this) {
+
             override fun onOrientationChanged(orientation: Int) {
                 if (orientation == ORIENTATION_UNKNOWN) return
 
@@ -109,7 +115,9 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (currentDeviceRotation == rotation) return
+
                 currentDeviceRotation = rotation
+                previewOverlayRotation = rotation
 
                 val uiRotation = when (rotation) {
                     Surface.ROTATION_90 -> 90f
@@ -188,6 +196,9 @@ class MainActivity : AppCompatActivity() {
         binding.tvCompany.text =
             getString(R.string.company_default)
 
+        binding.viewFinder.scaleType =
+            PreviewView.ScaleType.FIT_CENTER
+
         setupZoom()
         setupButtons()
         loadInitialThumbnail()
@@ -202,9 +213,11 @@ class MainActivity : AppCompatActivity() {
         val scaleDetector = ScaleGestureDetector(
             this,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+
                 override fun onScale(
                     detector: ScaleGestureDetector
                 ): Boolean {
+
                     val currentCamera = camera ?: return false
 
                     val zoomState =
@@ -234,6 +247,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnCapture.setOnClickListener {
             when (captureMode) {
                 CaptureMode.PHOTO -> takePhoto()
+
                 CaptureMode.VIDEO -> {
                     if (activeRecording == null) {
                         startRecording()
@@ -273,22 +287,29 @@ class MainActivity : AppCompatActivity() {
 
         val yellow =
             ContextCompat.getColor(this, R.color.brand_yellow)
+
         val white =
             ContextCompat.getColor(this, R.color.stamp_white)
 
         binding.tvModePhoto.setTextColor(
             if (mode == CaptureMode.PHOTO) yellow else white
         )
+
         binding.tvModePhoto.alpha =
             if (mode == CaptureMode.PHOTO) 1f else 0.6f
 
         binding.tvModeVideo.setTextColor(
             if (mode == CaptureMode.VIDEO) yellow else white
         )
+
         binding.tvModeVideo.alpha =
             if (mode == CaptureMode.VIDEO) 1f else 0.6f
 
         bindCameraUseCases()
+
+        binding.stampBitmapPreview.post {
+            updateStampBitmapPreview()
+        }
     }
 
     private fun loadInitialThumbnail() {
@@ -387,15 +408,32 @@ class MainActivity : AppCompatActivity() {
         val provider = cameraProvider ?: return
 
         binding.viewFinder.scaleType =
-            androidx.camera.view.PreviewView.ScaleType.FIT_CENTER
+            PreviewView.ScaleType.FIT_CENTER
 
-        val preview = Preview.Builder()
+        val previewBuilder = Preview.Builder()
             .setTargetRotation(currentDeviceRotation)
-            .build().also {
-                it.setSurfaceProvider(
-                    binding.viewFinder.surfaceProvider
+
+        // Foto menggunakan rasio 4:3.
+        // Video menggunakan rasio 16:9.
+        when (captureMode) {
+            CaptureMode.PHOTO -> {
+                previewBuilder.setTargetAspectRatio(
+                    AspectRatio.RATIO_4_3
                 )
             }
+
+            CaptureMode.VIDEO -> {
+                previewBuilder.setTargetAspectRatio(
+                    AspectRatio.RATIO_16_9
+                )
+            }
+        }
+
+        val preview = previewBuilder.build().also {
+            it.setSurfaceProvider(
+                binding.viewFinder.surfaceProvider
+            )
+        }
 
         val selector = CameraSelector.Builder()
             .requireLensFacing(lensFacing)
@@ -408,6 +446,9 @@ class MainActivity : AppCompatActivity() {
                 CaptureMode.PHOTO -> {
                     imageCapture = ImageCapture.Builder()
                         .setTargetRotation(currentDeviceRotation)
+                        .setTargetAspectRatio(
+                            AspectRatio.RATIO_4_3
+                        )
                         .setCaptureMode(
                             ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
                         )
@@ -418,6 +459,8 @@ class MainActivity : AppCompatActivity() {
                                 ImageCapture.FLASH_MODE_OFF
                         )
                         .build()
+
+                    videoCapture = null
 
                     camera = provider.bindToLifecycle(
                         this,
@@ -440,7 +483,10 @@ class MainActivity : AppCompatActivity() {
                         .build()
 
                     videoCapture = VideoCapture.withOutput(recorder)
-                    videoCapture?.targetRotation = currentDeviceRotation
+                    videoCapture?.targetRotation =
+                        currentDeviceRotation
+
+                    imageCapture = null
 
                     camera = provider.bindToLifecycle(
                         this,
@@ -450,6 +496,11 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+
+            binding.stampBitmapPreview.post {
+                updateStampBitmapPreview()
+            }
+
         } catch (e: Exception) {
             Toast.makeText(
                 this,
@@ -505,6 +556,15 @@ class MainActivity : AppCompatActivity() {
         updateStampBitmapPreview()
     }
 
+    /**
+     * Menggambar stamp berdasarkan area gambar FIT_CENTER.
+     *
+     * Foto  : 3:4 pada layar portrait.
+     * Video : 9:16 pada layar portrait.
+     *
+     * Saat HP landscape, bitmap stamp dibuat dalam
+     * koordinat landscape lalu diputar ke layar portrait.
+     */
     private fun updateStampBitmapPreview() {
         val viewW = binding.stampBitmapPreview.width
         val viewH = binding.stampBitmapPreview.height
@@ -535,12 +595,40 @@ class MainActivity : AppCompatActivity() {
             logo = logo
         )
 
-        val landscape =
-            currentDeviceRotation == Surface.ROTATION_90 ||
-                currentDeviceRotation == Surface.ROTATION_270
+       val landscape =
+    previewOverlayRotation == Surface.ROTATION_90 ||
+    previewOverlayRotation == Surface.ROTATION_270
 
-        val canvasW = if (landscape) viewH else viewW
-        val canvasH = if (landscape) viewW else viewH
+        // Rasio area gambar pada layar portrait.
+        val imageAspect = when (captureMode) {
+            CaptureMode.PHOTO -> 3f / 4f
+            CaptureMode.VIDEO -> 9f / 16f
+        }
+
+        val imageW: Float
+        val imageH: Float
+
+        val viewAspect = viewW.toFloat() / viewH.toFloat()
+
+        if (viewAspect > imageAspect) {
+            imageH = viewH.toFloat()
+            imageW = imageH * imageAspect
+        } else {
+            imageW = viewW.toFloat()
+            imageH = imageW / imageAspect
+        }
+
+        val imageLeft = (viewW - imageW) / 2f
+        val imageTop = (viewH - imageH) / 2f
+
+        // Ukuran canvas mengikuti orientasi foto/video.
+        val canvasW =
+            if (landscape) imageH.toInt() else imageW.toInt()
+
+        val canvasH =
+            if (landscape) imageW.toInt() else imageH.toInt()
+
+        if (canvasW <= 0 || canvasH <= 0) return
 
         val overlay = StampRenderer.renderOverlayBitmap(
             canvasW,
@@ -556,7 +644,7 @@ class MainActivity : AppCompatActivity() {
 
         val canvas = Canvas(result)
 
-        val angle = when (currentDeviceRotation) {
+        val angle = when (previewOverlayRotation) {
             Surface.ROTATION_90 -> -90f
             Surface.ROTATION_270 -> 90f
             Surface.ROTATION_180 -> 180f
@@ -564,20 +652,31 @@ class MainActivity : AppCompatActivity() {
         }
 
         canvas.save()
-        canvas.rotate(
-            angle,
-            viewW / 2f,
-            viewH / 2f
+
+        // Pusat koordinat adalah pusat gambar FIT_CENTER,
+        // bukan pusat seluruh layar.
+        canvas.translate(
+            imageLeft + imageW / 2f,
+            imageTop + imageH / 2f
         )
 
-        val left = (viewW - canvasW) / 2f
-        val top = (viewH - canvasH) / 2f
+        canvas.rotate(angle)
+
+        val destination = RectF(
+            -canvasW / 2f,
+            -canvasH / 2f,
+            canvasW / 2f,
+            canvasH / 2f
+        )
 
         canvas.drawBitmap(
             overlay,
-            left,
-            top,
-            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            null,
+            destination,
+            Paint(
+                Paint.ANTI_ALIAS_FLAG or
+                    Paint.FILTER_BITMAP_FLAG
+            )
         )
 
         canvas.restore()
@@ -593,6 +692,7 @@ class MainActivity : AppCompatActivity() {
         capture.takePicture(
             cameraExecutor,
             object : ImageCapture.OnImageCapturedCallback() {
+
                 override fun onCaptureSuccess(image: ImageProxy) {
                     val bitmap = imageProxyToBitmap(image)
                     image.close()
@@ -623,14 +723,22 @@ class MainActivity : AppCompatActivity() {
                         companyName = getString(
                             R.string.company_default
                         ),
-                        timeText = SimpleDateFormat("HH.mm", locale)
-                            .format(now),
-                        dateText = SimpleDateFormat("dd MMM yyyy", locale)
-                            .format(now).uppercase(locale),
-                        dayText = SimpleDateFormat("EEEE", locale)
-                            .format(now).uppercase(locale),
-                        locationText = locationHelper.lastAddressText
-                            .ifBlank { "Lokasi tidak tersedia" },
+                        timeText = SimpleDateFormat(
+                            "HH.mm",
+                            locale
+                        ).format(now),
+                        dateText = SimpleDateFormat(
+                            "dd MMM yyyy",
+                            locale
+                        ).format(now).uppercase(locale),
+                        dayText = SimpleDateFormat(
+                            "EEEE",
+                            locale
+                        ).format(now).uppercase(locale),
+                        locationText =
+                            locationHelper.lastAddressText.ifBlank {
+                                "Lokasi tidak tersedia"
+                            },
                         logo = logoBitmap
                     )
 
@@ -699,6 +807,7 @@ class MainActivity : AppCompatActivity() {
         return try {
             val buffer = image.planes[0].buffer
             val bytes = ByteArray(buffer.remaining())
+
             buffer.get(bytes)
 
             val bitmap = BitmapFactory.decodeByteArray(
@@ -752,7 +861,10 @@ class MainActivity : AppCompatActivity() {
             ) == PackageManager.PERMISSION_GRANTED
 
         var pending =
-            capture.output.prepareRecording(this, outputOptions)
+            capture.output.prepareRecording(
+                this,
+                outputOptions
+            )
 
         if (hasAudioPermission) {
             pending = pending.withAudioEnabled()
@@ -832,7 +944,9 @@ class MainActivity : AppCompatActivity() {
                 context = this,
                 rawVideoFile = rawFile,
                 recordingStartWallTimeMillis = startWallTime,
-                companyName = getString(R.string.company_default),
+                companyName = getString(
+                    R.string.company_default
+                ),
                 locationText = locationSnapshot,
                 logo = logoBitmap,
                 onProgress = { status ->
