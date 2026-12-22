@@ -53,7 +53,7 @@ object StampRenderer {
         val w = widthPx.toFloat()
         val h = heightPx.toFloat()
 
-        val scale = w / 1080f
+        val scale = minOf(w, h) / 1080f
         val marginX = 32f * scale
         val yellow = Color.parseColor("#FFEB0B")
 
