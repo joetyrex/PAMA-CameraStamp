@@ -1,5 +1,7 @@
 package com.example.camerastamp
 
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -517,21 +519,80 @@ binding.ivLastPhoto.rotation = uiRotation
     }
 
     private fun updateStampBitmapPreview() {
-        val width = binding.stampBitmapPreview.width
-val height = binding.stampBitmapPreview.height
+    val viewW = binding.stampBitmapPreview.width
+    val viewH = binding.stampBitmapPreview.height
 
-        if (width <= 0 || height <= 0) return
+    if (viewW <= 0 || viewH <= 0) return
 
-        val now = Date()
+    val now = Date()
+    val locale = Locale("id", "ID")
 
-        val logo = try {
-            BitmapFactory.decodeResource(
-                resources,
-                R.drawable.logo
-            )
-        } catch (e: Exception) {
-            null
-        }
+    val logo = try {
+        BitmapFactory.decodeResource(resources, R.drawable.logo)
+    } catch (e: Exception) {
+        null
+    }
+
+    val data = StampRenderer.StampData(
+        companyName = getString(R.string.company_default),
+        timeText = SimpleDateFormat("HH.mm", locale).format(now),
+        dateText = SimpleDateFormat("dd MMM yyyy", locale)
+            .format(now).uppercase(locale),
+        dayText = SimpleDateFormat("EEEE", locale)
+            .format(now).uppercase(locale),
+        locationText = locationHelper.lastAddressText
+            .ifBlank { "Lokasi tidak tersedia" },
+        logo = logo
+    )
+
+    val landscape =
+        currentDeviceRotation == Surface.ROTATION_90 ||
+        currentDeviceRotation == Surface.ROTATION_270
+
+    val canvasW = if (landscape) viewH else viewW
+    val canvasH = if (landscape) viewW else viewH
+
+    val overlay = StampRenderer.renderOverlayBitmap(
+        canvasW,
+        canvasH,
+        data
+    )
+
+    val result = Bitmap.createBitmap(
+        viewW,
+        viewH,
+        Bitmap.Config.ARGB_8888
+    )
+
+    val canvas = Canvas(result)
+
+    val angle = when (currentDeviceRotation) {
+        Surface.ROTATION_90 -> -90f
+        Surface.ROTATION_270 -> 90f
+        Surface.ROTATION_180 -> 180f
+        else -> 0f
+    }
+
+    canvas.save()
+    canvas.rotate(angle, viewW / 2f, viewH / 2f)
+
+    val left = (viewW - canvasW) / 2f
+    val top = (viewH - canvasH) / 2f
+
+    canvas.drawBitmap(
+        overlay,
+        left,
+        top,
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    )
+
+    canvas.restore()
+
+    binding.stampBitmapPreview.setImageBitmap(result)
+
+    overlay.recycle()
+}
+
 
         val data = StampRenderer.StampData(
             companyName = getString(R.string.company_default),
