@@ -64,7 +64,15 @@ object StampRenderer {
 
         // Wrap location text onto up to 2 lines that fit within the width.
         val maxTextWidth = w - marginX * 2f - 40f * scale
-        val locationLines = wrapText(data.locationText, locationFill, maxTextWidth, maxLines = 2)
+       val locationParts = data.locationText.split("\n", limit = 2)
+
+val addressLine = locationParts.getOrElse(0) { "" }.trim()
+val coordinateLine = locationParts.getOrElse(1) { "" }.trim()
+
+val locationLines = listOf(
+    addressLine,
+    coordinateLine
+)
         val lineSpacing = locationFill.textSize * 1.3f
         val reservedLocationLines = 2 // always reserve 2 lines' worth of height, even if only 1 is drawn,
         // so the row above stays at a consistent height whether this call draws the full address
