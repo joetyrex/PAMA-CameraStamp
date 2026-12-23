@@ -262,7 +262,7 @@ object MapSnapshotHelper {
 
         return try {
             val url = URL(
-                "https://tile.openstreetmap.org/$zoom/$x/$y.png"
+                "https://basemaps.cartocdn.com/rastertiles/voyager/$zoom/$x/$y.png"
             )
 
             connection = url.openConnection() as HttpURLConnection
