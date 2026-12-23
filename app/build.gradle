@@ -54,4 +54,7 @@ dependencies {
     implementation "androidx.camera:camera-video:${camerax_version}"
 
     implementation 'com.google.android.gms:play-services-location:21.3.0'
+
+    // MapLibre untuk menghasilkan bitmap mini map GPS
+    implementation 'org.maplibre.gl:android-sdk:11.8.0'
 }
