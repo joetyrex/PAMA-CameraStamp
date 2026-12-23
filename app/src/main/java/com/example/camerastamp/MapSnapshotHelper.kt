@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapSnapshotter
+import org.maplibre.android.snapshotter.MapSnapshotter
 import org.maplibre.android.maps.Style
 
 object MapSnapshotHelper {
