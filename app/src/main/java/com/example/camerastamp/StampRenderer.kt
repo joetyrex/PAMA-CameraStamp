@@ -21,6 +21,7 @@ object StampRenderer {
         val dayText: String,       // "SABTU"
         val locationText: String,  // full address string
         val logo: Bitmap?
+        val mapBitmap: Bitmap? = null
     )
 
     /** Draws the stamp directly onto a copy of [source] (used for photos). */
@@ -126,6 +127,45 @@ val locationLines = listOf(
         val pinCenterY = topmostLineBaselineY - locationFill.textSize * 0.4f
         canvas.drawCircle(pinCenterX, pinCenterY, 8f * scale, pinPaint)
 
+        // Mini map GPS di kanan bawah stamp
+data.mapBitmap?.let { map ->
+    val shortSide = minOf(w, h)
+    val mapSize = shortSide * 0.22f
+    val margin = shortSide * 0.026f
+
+    val left = w - mapSize - margin
+    val top = h - mapSize - margin
+
+    val destination = android.graphics.RectF(
+        left,
+        top,
+        left + mapSize,
+        top + mapSize
+    )
+
+    val radius = mapSize * 0.08f
+
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        isFilterBitmap = true
+    }
+
+    canvas.save()
+
+    val clipPath = android.graphics.Path().apply {
+        addRoundRect(
+            destination,
+            radius,
+            radius,
+            android.graphics.Path.Direction.CW
+        )
+    }
+
+    canvas.clipPath(clipPath)
+    canvas.drawBitmap(map, null, destination, paint)
+
+    canvas.restore()
+}
+        
         // Logo top-right corner watermark
         data.logo?.let { logo ->
             val logoTargetW = 130f * scale
