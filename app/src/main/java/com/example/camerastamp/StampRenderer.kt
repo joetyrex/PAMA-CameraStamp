@@ -15,14 +15,14 @@ import android.graphics.Typeface
 object StampRenderer {
 
     data class StampData(
-        val companyName: String,
-        val timeText: String,      // "08.44"
-        val dateText: String,      // "05 SEPTEMBER"
-        val dayText: String,       // "SABTU"
-        val locationText: String,  // full address string
-        val logo: Bitmap?
-        val mapBitmap: Bitmap? = null
-    )
+    val companyName: String,
+    val timeText: String,
+    val dateText: String,
+    val dayText: String,
+    val locationText: String,
+    val logo: Bitmap?,
+    val mapBitmap: Bitmap? = null
+)
 
     /** Draws the stamp directly onto a copy of [source] (used for photos). */
     fun applyStamp(source: Bitmap, data: StampData): Bitmap {
