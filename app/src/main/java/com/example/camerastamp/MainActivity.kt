@@ -70,6 +70,12 @@ class MainActivity : AppCompatActivity() {
     private var lastMediaMime = "image/jpeg"
 
     private var currentDeviceRotation = Surface.ROTATION_0
+    @Volatile
+private var currentMapBitmap: Bitmap? = null
+
+private var lastMapLatitude: Double? = null
+private var lastMapLongitude: Double? = null
+private var mapLoading = false
     private var previewOverlayRotation = Surface.ROTATION_0
 
     private val locale = Locale("id", "ID")
@@ -538,7 +544,54 @@ class MainActivity : AppCompatActivity() {
             Toast.LENGTH_SHORT
         ).show()
     }
+private fun updateGpsMap() {
+    val location = locationHelper.lastLocation ?: return
 
+    if (mapLoading) return
+
+    val latitude = location.latitude
+    val longitude = location.longitude
+
+    val previousLat = lastMapLatitude
+    val previousLon = lastMapLongitude
+
+    if (previousLat != null && previousLon != null) {
+        val distance = FloatArray(1)
+
+        android.location.Location.distanceBetween(
+            previousLat,
+            previousLon,
+            latitude,
+            longitude,
+            distance
+        )
+
+        if (distance[0] < 50f) return
+    }
+
+    mapLoading = true
+
+    MapSnapshotHelper.createSnapshot(
+        context = this,
+        latitude = latitude,
+        longitude = longitude,
+        sizePx = 512
+    ) { bitmap ->
+
+        runOnUiThread {
+            mapLoading = false
+
+            if (bitmap != null) {
+                currentMapBitmap = bitmap
+                lastMapLatitude = latitude
+                lastMapLongitude = longitude
+                updateStampBitmapPreview()
+            }
+        }
+    }
+}
+
+    
     private fun updateTimeUi() {
         val now = Date()
 
@@ -553,7 +606,8 @@ class MainActivity : AppCompatActivity() {
             SimpleDateFormat("EEEE", locale)
                 .format(now).uppercase(locale)
 
-        updateStampBitmapPreview()
+        updateGpsMap()
+updateStampBitmapPreview()
     }
 
     /**
@@ -616,7 +670,8 @@ class MainActivity : AppCompatActivity() {
             .format(now).uppercase(locale),
         locationText = locationHelper.lastAddressText
             .ifBlank { "Lokasi tidak tersedia" },
-        logo = logo
+        logo = logo,
+        mapBitmap = currentMapBitmap
     )
 
     val overlay = StampRenderer.renderOverlayBitmap(
@@ -724,7 +779,8 @@ class MainActivity : AppCompatActivity() {
                             locationHelper.lastAddressText.ifBlank {
                                 "Lokasi tidak tersedia"
                             },
-                        logo = logoBitmap
+                        logo = logoBitmap,
+                        mapBitmap = currentMapBitmap
                     )
 
                     val stamped =
