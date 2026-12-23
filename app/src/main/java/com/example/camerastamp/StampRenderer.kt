@@ -130,7 +130,7 @@ val locationLines = listOf(
         // Mini map GPS di kanan bawah stamp
 data.mapBitmap?.let { map ->
     val shortSide = minOf(w, h)
-    val mapSize = shortSide * 0.22f
+    val mapSize = shortSide * 0.154f
     val margin = shortSide * 0.026f
 
     val left = w - mapSize - margin
