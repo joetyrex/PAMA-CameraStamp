@@ -982,15 +982,14 @@ updateStampBitmapPreview()
 
         Thread {
             val result = VideoOverlayProcessor.process(
-                context = this,
-                rawVideoFile = rawFile,
-                recordingStartWallTimeMillis = startWallTime,
-                companyName = getString(
-                    R.string.company_default
-                ),
-                locationText = locationSnapshot,
-                logo = logoBitmap,
-                onProgress = { status ->
+    context = this,
+    rawVideoFile = rawFile,
+    recordingStartWallTimeMillis = startWallTime,
+    companyName = getString(R.string.company_default),
+    locationText = locationSnapshot,
+    logo = logoBitmap,
+    mapBitmap = currentMapBitmap,
+    onProgress = { status ->
                     runOnUiThread {
                         binding.tvProcessingStatus.text = status
                     }
