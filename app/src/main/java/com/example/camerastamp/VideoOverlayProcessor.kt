@@ -43,7 +43,9 @@ object VideoOverlayProcessor {
         companyName: String,
         locationText: String,
         logo: Bitmap?,
-        onProgress: (String) -> Unit
+mapBitmap: Bitmap?,
+onProgress: (String) -> Unit
+        
     ): Result {
         var extractor: MediaExtractor? = null
         var decoder: MediaCodec? = null
@@ -105,7 +107,8 @@ object VideoOverlayProcessor {
                 dateText = dateFmt.format(startTime).uppercase(Locale("id", "ID")),
                 dayText = dayFmt.format(startTime).uppercase(Locale("id", "ID")),
                 locationText = locationText,
-                logo = logo
+logo = logo,
+mapBitmap = mapBitmap
             )
             val overlayBitmap = StampRenderer.renderOverlayBitmap(outW, outH, stampData)
 
